@@ -1,0 +1,12 @@
+.env
+
+**/node_modules/
+**/dist/
+**/bin/
+**/obj/
+
+.vs/
+.vscode/
+
+.DS_Store
+Thumbs.db

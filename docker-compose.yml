@@ -1,0 +1,65 @@
+services:
+
+  # PostgreSQL
+
+  postgres:
+    image: postgres:16
+    container_name: appcitas-postgres
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    ports:
+      - "${POSTGRES_PORT}:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # API .NET
+
+  backend:
+    build:
+      context: ./API
+      dockerfile: ApiReservasStyle/Dockerfile
+
+    container_name: appcitas-api
+
+    ports:
+      - "${API_PORT}:10000"
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      PORT: 10000
+
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Angular
+
+  frontend:
+    build:
+      context: ./App-Citas
+      dockerfile: Dockerfile
+
+    container_name: appcitas-frontend
+
+    ports:
+      - "${FRONTEND_PORT}:80"
+
+    depends_on:
+      - backend
+
+
+volumes:
+  postgres_data:
